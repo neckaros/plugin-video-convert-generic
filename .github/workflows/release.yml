@@ -54,6 +54,6 @@ jobs:
           body: |
             Production release of WASM plugin.
             Built with Rust ${{ matrix.rust }} for target wasm32-unknown-unknown.
-          files: target/wasm32-unknown-unknown/release/redseat_plugin_torbox.wasm
+          files: target/wasm32-unknown-unknown/release/plugin_video_convert_generic.wasm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
