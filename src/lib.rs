@@ -14,7 +14,8 @@ pub fn infos() -> FnResult<Json<PluginInformation>> {
 }
 
 #[plugin_fn]
-pub fn get_convert_capabilities(Json(credentias): Json<PluginCredential>) -> FnResult<Json<RsVideoCapabilities>> {
+pub fn get_convert_capabilities(Json(credentias): Json<Option<PluginCredential>>) -> FnResult<Json<RsVideoCapabilities>> {
+    let credentias = credentias.ok_or(WithReturnCode(extism_pdk::Error::msg("No credentials provided"), 400))?;
     let url = credentias.login.ok_or(WithReturnCode(extism_pdk::Error::msg("No URL provided in credentials"), 400))?;
     let key = credentias.password;
     let mut headers: BTreeMap<String, String> = BTreeMap::new();
