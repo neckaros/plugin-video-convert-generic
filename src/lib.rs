@@ -9,7 +9,7 @@ use urlencoding::encode;
 #[plugin_fn]
 pub fn infos() -> FnResult<Json<PluginInformation>> {
     Ok(Json(
-        PluginInformation { name: "remote video convertor".into(), capabilities: vec![PluginType::Lookup, PluginType::Request], version: 1, publisher: "neckaros".into(), repo: Some("https://github.com/neckaros/plugin-video-convert-generic".to_string()), description: "Send link for remote conversion".into(), credential_kind: Some(CredentialType::Url), ..Default::default() }
+        PluginInformation { name: "remote video convertor".into(), capabilities: vec![PluginType::VideoConvert], version: 1, publisher: "neckaros".into(), repo: Some("https://github.com/neckaros/plugin-video-convert-generic".to_string()), description: "Send link for remote conversion".into(), credential_kind: Some(CredentialType::Url), ..Default::default() }
     ))
 }
 
