@@ -129,3 +129,31 @@ pub fn convert_link(Json(action): Json<RsVideoTranscodeJobPluginAction>) -> FnRe
     }
     Ok(Json(response))
 }
+
+
+#[plugin_fn]
+pub fn convert_clean(Json(action): Json<RsVideoTranscodeJobPluginAction>) -> FnResult<Json<RsVideoTranscodeJobStatus>> {
+    let url = action.credentials.login.ok_or(WithReturnCode(extism_pdk::Error::msg("No URL provided in credentials"), 400))?;
+    let key = action.credentials.password;
+    let mut headers: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(key) = key {
+        headers.insert("Authorization".to_string(), format!("Bearer {}", key));
+    }
+    let req = HttpRequest {
+        url: format!("{}/{}/clean", url, action.job_id),
+        headers,
+        method: Some("GET".into()),
+    };
+    log!(LogLevel::Info, "Request clean:\nfrom: {}", url);
+    let res = http::request::<()>(&req, None)?;
+
+    if res.status_code() != 200 {
+        log!(LogLevel::Error, "HTTP error ({}) {}: {}", url, res.status_code(), String::from_utf8_lossy(&res.body()));
+        return Err(WithReturnCode(extism_pdk::Error::msg(format!("HTTP error {}: {}", res.status_code(), String::from_utf8_lossy(&res.body()))), 500));
+    }
+
+    let response: RsVideoTranscodeJobStatus = res.json()
+        .map_err(|e| WithReturnCode(extism_pdk::Error::msg(format!("JSON download clean parse error: {}\nBody:\n{}", e, String::from_utf8(res.body()).unwrap_or("no body".to_string()))), 500))?;
+
+    Ok(Json(response))
+}
