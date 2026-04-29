@@ -1,6 +1,6 @@
 [package]
 name = "plugin-video-convert-generic"
-version = "0.1.5"
+version = "0.2.0"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -10,7 +10,8 @@ crate-type = ["cdylib"]
 [dependencies]
 extism-pdk = "1.4.1"
 serde = { version = "1", features = ["derive"] }
-rs-plugin-common-interfaces = "0.20.3"
+rs-plugin-common-interfaces = "0.36.0"
+serde_json = "1"
 strum = "0.26.2"
 strum_macros = "0.26.2"
 urlencoding = "2.1.3"

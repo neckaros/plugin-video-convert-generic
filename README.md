@@ -19,6 +19,10 @@ extism call target/wasm32-unknown-unknown/debug/rust_pdk_template.wasm infos
 ### capabilities
 Get-Content -Raw -Path .\capabilities.json | extism call target\wasm32-unknown-unknown\debug\plugin_video_convert_generic.wasm --allow-host '*' --log-level=info --wasi get_convert_capabilities --stdin
 cat ./capabilities.json | extism call ./target/wasm32-unknown-unknown/debug/plugin_video_convert_generic.wasm --allow-host '*' --log-level=info --wasi get_convert_capabilities --stdin
+
+The plugin exposes an optional `maxConcurrentJobs` setting. When set, it overrides
+the remote converter's `maxConcurrentJobs` capability before returning capabilities
+to Redseat. Leave it empty to use the remote value; set it to `0` for unlimited.
 ```json
 {
   "kind": {
