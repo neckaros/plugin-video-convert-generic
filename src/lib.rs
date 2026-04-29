@@ -190,7 +190,12 @@ pub fn convert_status(
         headers,
         method: Some("GET".into()),
     };
-    log!(LogLevel::Info, "Request capabilities:\nfrom: {}", url);
+    log!(
+        LogLevel::Info,
+        "Request convert status:\nfrom: {}\njob: {}",
+        url,
+        action.job_id
+    );
     let res = http::request::<()>(&req, None)?;
 
     if res.status_code() != 200 {
