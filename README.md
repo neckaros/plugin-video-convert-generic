@@ -92,3 +92,14 @@ cat ./status.json | extism call ./target/wasm32-unknown-unknown/debug/plugin_vid
   }
 }
 ```
+
+### cancel job
+`convert_cancel` calls `POST {url}/{jobId}/cancel`: `cancelled` on 200, `notfound` on 404
+(a service without the route, or that no longer has the job).
+Get-Content -Raw -Path .\status.json | extism call target\wasm32-unknown-unknown\debug\plugin_video_convert_generic.wasm --allow-host '*' --log-level=info --wasi convert_cancel --stdin
+
+# What the service answers
+- `{jobId}/status`: `progress` is the whole job's, from 0 to 1 (older services give 0 to 100),
+  and `remaining`, the seconds left when the service can tell, is passed on to Redseat.
+- `submit` refusing a job (400 or 422) gives its reason (FastAPI's `detail`) to Redseat,
+  which shows it on the conversion; other errors stay generic.
