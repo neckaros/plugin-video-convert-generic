@@ -1,8 +1,8 @@
 use extism_pdk::*;
 use rs_plugin_common_interfaces::{
     video::{
-        RsVideoCapabilities, RsVideoTranscodeJobPluginAction, RsVideoTranscodeJobPluginRequest,
-        RsVideoTranscodeJobStatus,
+        RsVideoCapabilities, RsVideoTranscodeCancelResponse, RsVideoTranscodeJobPluginAction,
+        RsVideoTranscodeJobPluginRequest, RsVideoTranscodeJobStatus,
     },
     CredentialType, CustomParam, CustomParamTypes, PluginCredential, PluginInformation, PluginType,
     RsRequest,
@@ -14,7 +14,7 @@ pub fn infos() -> FnResult<Json<PluginInformation>> {
     Ok(Json(PluginInformation {
         name: "remote video convertor".into(),
         capabilities: vec![PluginType::VideoConvert],
-        version: 2,
+        version: 3,
         publisher: "neckaros".into(),
         repo: Some("https://github.com/neckaros/plugin-video-convert-generic".to_string()),
         description: "Send link for remote conversion".into(),
@@ -30,6 +30,15 @@ pub fn infos() -> FnResult<Json<PluginInformation>> {
         }],
         ..Default::default()
     }))
+}
+
+/// What a service says when it refuses a job: FastAPI's `detail` when it is text, else
+/// the body.
+fn refusal_reason(body: &[u8]) -> String {
+    serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .and_then(|value| value.get("detail")?.as_str().map(str::to_owned))
+        .unwrap_or_else(|| String::from_utf8_lossy(body).into_owned())
 }
 
 fn endpoint_url(base_url: &str, path: &str) -> String {
@@ -140,6 +149,11 @@ pub fn convert(
 
     let res = http::request::<Vec<u8>>(&req, Some(body_vec))?;
 
+    if matches!(res.status_code(), 400 | 422) {
+        let reason = refusal_reason(&res.body());
+        log!(LogLevel::Error, "Job refused ({}): {}", url, reason);
+        return Err(WithReturnCode(extism_pdk::Error::msg(reason), 400));
+    }
     if res.status_code() != 200 {
         log!(
             LogLevel::Error,
@@ -337,4 +351,56 @@ pub fn convert_clean(
     })?;
 
     Ok(Json(response))
+}
+
+/// Cancels a job under way: `POST {url}/{job}/cancel`. A service without the route, or
+/// that no longer has the job, answers 404: `notfound`.
+#[plugin_fn]
+pub fn convert_cancel(
+    Json(action): Json<RsVideoTranscodeJobPluginAction>,
+) -> FnResult<Json<RsVideoTranscodeCancelResponse>> {
+    let url = action.credentials.login.ok_or(WithReturnCode(
+        extism_pdk::Error::msg("No URL provided in credentials"),
+        400,
+    ))?;
+    let key = action.credentials.password;
+    let mut headers: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(key) = key {
+        headers.insert("Authorization".to_string(), format!("Bearer {}", key));
+    }
+    let req = HttpRequest {
+        url: endpoint_url(&url, &format!("{}/cancel", action.job_id)),
+        headers,
+        method: Some("POST".into()),
+    };
+    log!(
+        LogLevel::Info,
+        "Request cancel:
+from: {}
+job: {}",
+        url,
+        action.job_id
+    );
+    let res = http::request::<()>(&req, None)?;
+    match res.status_code() {
+        200 => Ok(Json(RsVideoTranscodeCancelResponse::Cancelled)),
+        404 => Ok(Json(RsVideoTranscodeCancelResponse::NotFound)),
+        code => {
+            log!(
+                LogLevel::Error,
+                "HTTP error ({}) {}: {}",
+                url,
+                code,
+                String::from_utf8_lossy(&res.body())
+            );
+            Err(WithReturnCode(
+                extism_pdk::Error::msg(format!(
+                    "HTTP error {}: {}",
+                    code,
+                    String::from_utf8_lossy(&res.body())
+                )),
+                500,
+            ))
+        }
+    }
 }
