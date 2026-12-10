@@ -9,12 +9,27 @@ use rs_plugin_common_interfaces::{
 };
 use std::collections::BTreeMap;
 
+/// The version Redseat shows for the plugin: the minor of the crate version
+/// (0.N.0 is version N), so a release can't report an older number.
+const PLUGIN_VERSION: u16 = parse_version(env!("CARGO_PKG_VERSION_MINOR"));
+
+const fn parse_version(digits: &str) -> u16 {
+    let bytes = digits.as_bytes();
+    let mut value = 0u16;
+    let mut i = 0;
+    while i < bytes.len() {
+        value = value * 10 + (bytes[i] - b'0') as u16;
+        i += 1;
+    }
+    value
+}
+
 #[plugin_fn]
 pub fn infos() -> FnResult<Json<PluginInformation>> {
     Ok(Json(PluginInformation {
         name: "remote video convertor".into(),
         capabilities: vec![PluginType::VideoConvert],
-        version: 3,
+        version: PLUGIN_VERSION,
         publisher: "neckaros".into(),
         repo: Some("https://github.com/neckaros/plugin-video-convert-generic".to_string()),
         description: "Send link for remote conversion".into(),
